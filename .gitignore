@@ -12,3 +12,4 @@ data/raw/
 target/
 dbt_packages/
 logs/
+!data/ref/*.csv
