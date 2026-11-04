@@ -12,4 +12,4 @@ data/raw/
 target/
 dbt_packages/
 logs/
-!data/ref/*.csv
+!data/ref/*.csvdbt/.user.yml
