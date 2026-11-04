@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: stg_eco2mix_regional
+    description: "eCO2mix régional typé. Une ligne par région et par relevé de 30 min (UTC)."
+    columns:
+      - name: code_insee_region
+        tests:
+          - not_null
+      - name: measured_at_utc
+        tests:
+          - not_null
+      - name: nature
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Données consolidées', 'Données définitives']
+
+  - name: stg_openmeteo_hourly
+    description: "Météo horaire par région, en UTC."
+    columns:
+      - name: code_insee_region
+        tests:
+          - not_null
+      - name: observed_at_utc
+        tests:
+          - not_null
+      - name: temperature_c
+        tests:
+          - not_null
