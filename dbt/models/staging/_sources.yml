@@ -1,0 +1,49 @@
+
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Données brutes chargées par dlt, sans transformation."
+
+    tables:
+      - name: eco2mix_regional
+        description: "Données eCO2mix régionales consolidées, à pas de 30 minutes."
+        loaded_at_field: "(
+          SELECT MAX(l.inserted_at)
+          FROM raw._dlt_loads l
+          WHERE l.load_id = _dlt_load_id
+        )"
+        freshness:
+          warn_after:
+            count: 3
+            period: day
+          error_after:
+            count: 30
+            period: day
+        columns:
+          - name: code_insee_region
+          - name: date_heure
+          - name: eolien
+          - name: _dlt_load_id
+
+      - name: openmeteo_hourly
+        description: "Données météorologiques horaires Open-Meteo, par région."
+        loaded_at_field: "(
+          SELECT MAX(l.inserted_at)
+          FROM raw._dlt_loads l
+          WHERE l.load_id = _dlt_load_id
+        )"
+        freshness:
+          warn_after:
+            count: 3
+            period: day
+          error_after:
+            count: 30
+            period: day
+        columns:
+          - name: code_insee_region
+          - name: time_utc
+          - name: temperature_2m
+          - name: wind_speed_10m
+          - name: _dlt_load_id
