@@ -1,0 +1,31 @@
+unit_tests:
+  - name: test_fct_renouvelable_and_production
+    description: "renouvelable = éolien + solaire + hydraulique + bioénergies ; les NULL comptent pour 0."
+    model: fct_energy_hourly
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_energy_hourly')
+        rows:
+          - {code_insee_region: '11', hour_utc: '2024-01-01 10:00:00+00', consommation_mw: 1000, nucleaire_mw: 100, eolien_mw: 10, solaire_mw: 20, hydraulique_mw: 30, thermique_mw: 5, bioenergies_mw: 40, ech_physiques_mw: -50, nb_releves: 2}
+          - {code_insee_region: '24', hour_utc: '2024-01-01 10:00:00+00', consommation_mw: 500, nucleaire_mw: 200, eolien_mw: null, solaire_mw: 20, hydraulique_mw: 30, thermique_mw: 5, bioenergies_mw: 40, ech_physiques_mw: 10, nb_releves: 2}
+    expect:
+      rows:
+        - {region_key: '11', production_mw: 205, renouvelable_mw: 100}
+        - {region_key: '24', production_mw: 295, renouvelable_mw: 90}
+
+  - name: test_int_energy_hourly_averages_two_half_hours
+    description: "Deux relevés de 30 min d'une même heure donnent une ligne horaire moyennée."
+    model: int_energy_hourly
+    given:
+      - input: ref('stg_eco2mix_valid')
+        rows:
+          - {code_insee_region: '11', measured_at_utc: '2024-01-01 10:00:00+00', consommation_mw: 1000, nucleaire_mw: 100, eolien_mw: 10, solaire_mw: 0, hydraulique_mw: 0, thermique_mw: 0, bioenergies_mw: 0, ech_physiques_mw: 0}
+          - {code_insee_region: '11', measured_at_utc: '2024-01-01 10:30:00+00', consommation_mw: 2000, nucleaire_mw: 200, eolien_mw: 30, solaire_mw: 0, hydraulique_mw: 0, thermique_mw: 0, bioenergies_mw: 0, ech_physiques_mw: 0}
+      - input: ref('stg_openmeteo_hourly')
+        rows:
+          - {code_insee_region: '11', observed_at_utc: '2024-01-01 10:00:00', temperature_c: 5.0, wind_speed_kmh: 10.0, precipitation_mm: 0.0}
+    expect:
+      rows:
+        - {code_insee_region: '11', consommation_mw: 1500, nucleaire_mw: 150, eolien_mw: 20, nb_releves: 2, temperature_c: 5.0}
