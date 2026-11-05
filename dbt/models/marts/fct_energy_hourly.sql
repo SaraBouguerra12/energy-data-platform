@@ -1,4 +1,12 @@
-﻿select
+﻿{{
+    config(
+        materialized='incremental',
+        unique_key=['region_key', 'hour_utc'],
+        incremental_strategy='delete+insert'
+    )
+}}
+
+select
     code_insee_region as region_key,
     cast(hour_utc as date) as date_day,
     hour_utc,
@@ -10,3 +18,7 @@
     temperature_c, wind_speed_kmh, precipitation_mm,
     nb_releves
 from {{ ref('int_energy_hourly') }}
+
+{% if is_incremental() %}
+where hour_utc >= (select max(hour_utc) - interval 3 day from {{ this }})
+{% endif %}
