@@ -14,3 +14,4 @@ dbt_packages/
 logs/
 !data/ref/*.csv
 dbt/.user.yml
+!dbt/seeds/*.csv

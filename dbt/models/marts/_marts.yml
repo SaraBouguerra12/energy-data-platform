@@ -1,0 +1,38 @@
+﻿version: 2
+
+models:
+  - name: dim_region
+    description: "Régions françaises, avec ville de référence pour la météo."
+    columns:
+      - name: region_key
+        description: "Code INSEE de la région."
+        tests: [unique, not_null]
+  - name: dim_date
+    description: "Calendrier journalier."
+    columns:
+      - name: date_day
+        description: "Jour."
+        tests: [unique, not_null]
+  - name: fct_energy_hourly
+    description: "Production et consommation horaires par région, avec météo."
+    columns:
+      - name: region_key
+        description: "Clé de dim_region."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_key
+      - name: date_day
+        description: "Clé de dim_date."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: hour_utc
+        description: "Heure UTC."
+        tests: [not_null]
+      - name: renouvelable_mw
+        description: "Production renouvelable moyenne sur l'heure (MW)."
