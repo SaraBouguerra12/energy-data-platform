@@ -7,14 +7,32 @@ models:
       - name: region_key
         description: "Code INSEE de la région."
         tests: [unique, not_null]
+      - name: region_name
+        description: "Nom de la région."
+      - name: reference_city
+        description: "Ville de référence (préfecture) utilisée pour la météo."
+      - name: latitude
+        description: "Latitude de la ville de référence."
+      - name: longitude
+        description: "Longitude de la ville de référence."
+
   - name: dim_date
     description: "Calendrier journalier."
     columns:
       - name: date_day
         description: "Jour."
         tests: [unique, not_null]
+      - name: year
+        description: "Année."
+      - name: month
+        description: "Mois (1 à 12)."
+      - name: iso_weekday
+        description: "Jour de la semaine ISO (1 = lundi, 7 = dimanche)."
+      - name: is_weekend
+        description: "Vrai si samedi ou dimanche."
+
   - name: fct_energy_hourly
-    description: "Production et consommation horaires par région, avec météo."
+    description: "Production et consommation horaires par région, avec météo. Une ligne par région et par heure UTC."
     columns:
       - name: region_key
         description: "Clé de dim_region."
@@ -34,5 +52,31 @@ models:
       - name: hour_utc
         description: "Heure UTC."
         tests: [not_null]
+      - name: consommation_mw
+        description: "Consommation moyenne sur l'heure (MW)."
+      - name: nucleaire_mw
+        description: "Production nucléaire moyenne sur l'heure (MW)."
+      - name: eolien_mw
+        description: "Production éolienne moyenne (MW). NULL si la source n'a pas fourni de valeur."
+      - name: solaire_mw
+        description: "Production solaire moyenne (MW)."
+      - name: hydraulique_mw
+        description: "Production hydraulique moyenne (MW)."
+      - name: thermique_mw
+        description: "Production thermique moyenne (MW)."
+      - name: bioenergies_mw
+        description: "Production bioénergies moyenne (MW)."
+      - name: ech_physiques_mw
+        description: "Échanges physiques moyens (MW). Négatif = export, positif = import."
+      - name: production_mw
+        description: "Somme des filières, les valeurs NULL comptant pour 0."
       - name: renouvelable_mw
-        description: "Production renouvelable moyenne sur l'heure (MW)."
+        description: "Production renouvelable moyenne (MW) : éolien + solaire + hydraulique + bioénergies. Thermique et nucléaire exclus (convention à justifier dans l'ADR)."
+      - name: temperature_c
+        description: "Température à 2 m de la ville de référence de la région (°C)."
+      - name: wind_speed_kmh
+        description: "Vitesse du vent à 10 m (km/h)."
+      - name: precipitation_mm
+        description: "Précipitations sur l'heure (mm)."
+      - name: nb_releves
+        description: "Nombre de relevés de 30 min agrégés dans l'heure (1 ou 2)."
