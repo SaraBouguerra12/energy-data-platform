@@ -102,7 +102,7 @@ def backfill(start_month: str, end_month: str) -> None:
             n = run_period(pipeline, start, end)
             total += n
             print(f"{start[:4]} : {n} lignes")
-        except Exception as exc:
+        except Exception as exc: # noqa: BLE001
             print(f"{start[:4]} : ÉCHEC ({exc})")
             failed.append(start[:4])
     print(f"\nTerminé : {total} lignes. Années en échec : {failed or 'aucune'}")
