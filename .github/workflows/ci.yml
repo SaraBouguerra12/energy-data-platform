@@ -29,9 +29,12 @@ jobs:
       - name: dbt build sur l'échantillon
         working-directory: dbt
         run: dbt build --profiles-dir . --target ci
-
+    
   secrets:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
