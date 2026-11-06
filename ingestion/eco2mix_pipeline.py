@@ -117,7 +117,7 @@ def backfill(start_month: str, end_month: str) -> None:
             print(f"{start[:7]} : {n} lignes")
         except EmptyPeriodError:
             print(f"{start[:7]} : aucune donnée (ignoré)")
-        except Exception as exc:  # un mois en échec n'arrête pas les autres
+        except Exception as exc:  # noqa: BLE001  (un mois en échec n'arrête pas les autres)
             print(f"{start[:7]} : ÉCHEC ({exc})")
             failed.append(start[:7])
     print(f"\nTerminé : {total} lignes lues. Mois en échec : {failed or 'aucun'}")

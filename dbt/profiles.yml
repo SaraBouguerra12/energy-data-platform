@@ -1,6 +1,12 @@
 energy_platform:
   target: dev
   outputs:
+    ci:
+      type: duckdb
+      path: "../data/ci.duckdb"
+      threads: 4
+      settings:
+        TimeZone: UTC
     dev:
       type: duckdb
       path: "../data/dev.duckdb"

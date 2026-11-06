@@ -1,5 +1,8 @@
 ﻿dlt[duckdb]
 requests
 pandas
+duckdb
 dbt-core
 dbt-duckdb
+ruff
+pytest
