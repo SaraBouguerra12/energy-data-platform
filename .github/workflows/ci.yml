@@ -18,7 +18,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Lint Python
-        run: ruff check ingestion tests
+        run: ruff check ingestion tests orchestration
 
       - name: Tests Python
         run: pytest tests -q

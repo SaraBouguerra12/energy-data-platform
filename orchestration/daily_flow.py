@@ -1,8 +1,9 @@
-"""Flow quotidien : ingestion eCO2mix + météo, puis dbt build.
+"""Flow quotidien : ingestion eCO2mix + météo sur fenêtre glissante, puis dbt build.
 
 Usage :
-  python orchestration/daily_flow.py                       # veille (J-1)
-  python orchestration/daily_flow.py --date 2024-05-10     # un jour précis (backfill)
+  python orchestration/daily_flow.py                    # fenêtre J-60 -> J-1
+  python orchestration/daily_flow.py --date 2024-05-10  # un jour précis (backfill)
+  python orchestration/daily_flow.py --serve            # planifié chaque jour à 06:00
 """
 import argparse
 import os
@@ -11,42 +12,79 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+import requests
 from prefect import flow, task
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "ingestion"))
+
+from eco2mix_pipeline import EmptyPeriodError
+from eco2mix_pipeline import make_pipeline as eco_pipeline
+from eco2mix_pipeline import run_period as eco_run
+from openmeteo_pipeline import make_pipeline as meteo_pipeline
+from openmeteo_pipeline import run_period as meteo_run
+
+WINDOW_DAYS = 60
 
 
-def run_cmd(cmd: list[str], cwd: Path = ROOT) -> None:
-    subprocess.run(cmd, cwd=cwd, check=True)
+def notify_discord(message: str) -> None:
+    url = os.getenv("DISCORD_WEBHOOK_URL")
+    if not url:
+        print("DISCORD_WEBHOOK_URL absent : alerte non envoyée")
+        return
+    try:
+        requests.post(url, json={"content": message}, timeout=10)
+    except requests.RequestException as exc:
+        print(f"Alerte Discord impossible : {exc}")
+
+
+def alert_on_failure(flow_, flow_run, state):
+    notify_discord(
+        f"ECHEC du flow `{flow_.name}` (run `{flow_run.name}`) : {state.message}\n"
+        f"Détail : http://localhost:4200/runs/flow-run/{flow_run.id}"
+    )
 
 
 @task(retries=3, retry_delay_seconds=60)
-def ingest_eco2mix(day: str) -> None:
-    run_cmd([sys.executable, "ingestion/eco2mix_pipeline.py", "--start", day, "--end", day])
+def ingest_eco2mix(start: str, end: str) -> int:
+    try:
+        return eco_run(eco_pipeline(), start, end)
+    except EmptyPeriodError:
+        print(f"eCO2mix : aucune donnée publiée sur {start} -> {end}")
+        return 0
 
 
 @task(retries=3, retry_delay_seconds=60)
-def ingest_weather(day: str) -> None:
-    run_cmd([sys.executable, "ingestion/openmeteo_pipeline.py", "--start", day, "--end", day])
+def ingest_weather(start: str, end: str) -> int:
+    return meteo_run(meteo_pipeline(), start, end)
 
 
 @task(retries=1, retry_delay_seconds=30)
 def dbt_build() -> None:
-    run_cmd(["dbt", "build", "--profiles-dir", "."], cwd=ROOT / "dbt")
+    subprocess.run(["dbt", "build", "--profiles-dir", "."], cwd=ROOT / "dbt", check=True)
 
 
-@flow(name="daily-energy-pipeline", log_prints=True)
-def daily_pipeline(day: str | None = None) -> None:
-    day = day or (date.today() - timedelta(days=1)).isoformat()
-    print(f"Traitement du jour {day}")
-    ingest_eco2mix(day)
-    ingest_weather(day)
+@flow(name="daily-energy-pipeline", log_prints=True, on_failure=[alert_on_failure])
+def daily_pipeline(start: str | None = None, end: str | None = None) -> None:
+    end = end or (date.today() - timedelta(days=1)).isoformat()
+    start = start or (date.fromisoformat(end) - timedelta(days=WINDOW_DAYS)).isoformat()
+    print(f"Fenêtre traitée : {start} -> {end}")
+    n_eco = ingest_eco2mix(start, end)
+    n_meteo = ingest_weather(start, end)
+    print(f"Lignes lues : eCO2mix={n_eco}, météo={n_meteo}")
     dbt_build()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--date", help="AAAA-MM-JJ (défaut : hier)")
+    parser.add_argument("--date", help="AAAA-MM-JJ : traite ce seul jour (backfill)")
+    parser.add_argument("--serve", action="store_true", help="planifie le flow chaque jour à 06:00")
     args = parser.parse_args()
     os.environ.setdefault("PREFECT_API_URL", "http://localhost:4200/api")
-    daily_pipeline(args.date)
+
+    if args.serve:
+        daily_pipeline.serve(name="daily-06h", cron="0 6 * * *")
+    elif args.date:
+        daily_pipeline(args.date, args.date)
+    else:
+        daily_pipeline()
