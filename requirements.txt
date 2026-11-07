@@ -6,3 +6,4 @@ dbt-core
 dbt-duckdb
 ruff
 pytest
+prefect==3.9.2
