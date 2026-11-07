@@ -1,0 +1,20 @@
+groups:
+  - name: data-freshness
+    rules:
+      - alert: PipelineNotRunRecently
+        expr: time() - energy_pipeline_last_success_timestamp_seconds > 26 * 3600
+        for: 5m
+        annotations:
+          summary: "Aucun run réussi depuis plus de 26 h"
+      - alert: LastRunFailed
+        expr: energy_pipeline_last_run_success == 0
+        annotations:
+          summary: "Le dernier run du pipeline a échoué"
+      - alert: WeatherTooOld
+        expr: time() - energy_data_max_timestamp_seconds{source="openmeteo"} > 7 * 86400
+        annotations:
+          summary: "Météo plus vieille que 7 jours"
+      - alert: Eco2mixTooOld
+        expr: time() - energy_data_max_timestamp_seconds{source="eco2mix"} > 90 * 86400
+        annotations:
+          summary: "eCO2mix plus vieux que 90 jours"
