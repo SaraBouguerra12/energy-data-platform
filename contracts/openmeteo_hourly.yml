@@ -1,0 +1,17 @@
+source: openmeteo_hourly
+description: Météo horaire Open-Meteo (archive), une ville de référence par région
+owner: SaraBouguerra12
+contact: sarra.noreply@gmail.com
+retention_days: 5475
+contains_pii: false
+update_frequency: daily
+expected_delay_days: 7
+table: raw.openmeteo_hourly
+primary_key: [code_insee_region, time_utc]
+columns:
+  code_insee_region: {type: text, nullable: false}
+  time_utc: {type: text, nullable: false}
+  temperature_2m: {type: double, nullable: false}
+  wind_speed_10m: {type: double, nullable: false}
+  precipitation: {type: double, nullable: false}
+  cloud_cover: {type: double, nullable: true}

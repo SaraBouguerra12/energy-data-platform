@@ -26,6 +26,9 @@ jobs:
       - name: Construire la mini-base
         run: python tests/make_sample_db.py data/ci.duckdb
 
+      - name: Valider les contrats de données
+        run: python tests/validate_contracts.py data/ci.duckdb
+
       - name: dbt build sur l'échantillon
         working-directory: dbt
         run: dbt build --profiles-dir . --target ci

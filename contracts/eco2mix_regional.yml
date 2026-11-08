@@ -1,0 +1,20 @@
+source: eco2mix_regional
+description: eCO2mix régional consolidé et définitif (RTE, open data ODRE)
+owner: SaraBouguerra12
+contact: sarrabouguerra58@gmail.com
+retention_days: 5475   # 15 ans : historique complet conservé
+contains_pii: false
+update_frequency: daily
+expected_delay_days: 90
+table: raw.eco2mix_regional
+primary_key: [code_insee_region, date_heure]
+columns:
+  code_insee_region: {type: text, nullable: false}
+  libelle_region: {type: text, nullable: false}
+  nature: {type: text, nullable: false, accepted_values: ["Données consolidées", "Données définitives"]}
+  date_heure: {type: timestamp, nullable: false}
+  consommation: {type: integer, nullable: true}
+  eolien: {type: text, nullable: true, note: "Peut contenir '-' ou 'ND' (120 lignes connues)"}
+known_quirks:
+  - "date_heure en UTC, date et heure en heure locale"
+  - "Un seul passage de 02:00-02:59 à l'heure d'automne"
