@@ -6,6 +6,7 @@ __pycache__/
 data/raw/
 *.csv
 *.json
+!monitoring/grafana/dashboards/*.json
 !contracts/*.json
 .idea/
 .vscode/
