@@ -16,3 +16,4 @@ logs/
 !data/ref/*.csv
 dbt/.user.yml
 !dbt/seeds/*.csv
+.dlt_pipelines/

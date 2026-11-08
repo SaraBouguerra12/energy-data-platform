@@ -13,6 +13,7 @@ import io
 import os
 import time
 from datetime import date, timedelta
+from pathlib import Path
 
 import dlt
 import requests
@@ -24,6 +25,8 @@ BASE_URL = (
 REQUIRED_COLUMNS = {"code_insee_region", "date_heure"}
 
 
+ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = os.getenv("DUCKDB_PATH") or str(ROOT / "data" / "dev.duckdb")
 class EmptyPeriodError(RuntimeError):
     """La source n'a renvoyé aucune ligne pour la période demandée."""
 
@@ -83,9 +86,11 @@ def eco2mix_regional(rows: list[dict]):
 
 
 def make_pipeline() -> dlt.Pipeline:
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     return dlt.pipeline(
         pipeline_name="eco2mix",
-        destination=dlt.destinations.duckdb(os.getenv("DUCKDB_PATH", "data/dev.duckdb")),
+        pipelines_dir=str(ROOT / ".dlt_pipelines"),
+        destination=dlt.destinations.duckdb(DB_PATH),
         dataset_name="raw",
     )
 

@@ -17,7 +17,9 @@ import dlt
 import requests
 
 API_URL = "https://archive-api.open-meteo.com/v1/archive"
-REGIONS_CSV = Path("data/ref/regions.csv")
+ROOT = Path(__file__).resolve().parents[1]
+REGIONS_CSV = ROOT / "data" / "ref" / "regions.csv"
+DB_PATH = os.getenv("DUCKDB_PATH") or str(ROOT / "data" / "dev.duckdb")
 HOURLY_VARS = ["temperature_2m", "wind_speed_10m", "precipitation", "cloud_cover"]
 
 
@@ -69,9 +71,11 @@ def openmeteo_hourly(rows: list[dict]):
 
 
 def make_pipeline() -> dlt.Pipeline:
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     return dlt.pipeline(
         pipeline_name="openmeteo",
-        destination=dlt.destinations.duckdb(os.getenv("DUCKDB_PATH", "data/dev.duckdb")),
+        pipelines_dir=str(ROOT / ".dlt_pipelines"),
+        destination=dlt.destinations.duckdb(DB_PATH),
         dataset_name="raw",
     )
 
