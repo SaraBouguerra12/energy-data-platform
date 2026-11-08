@@ -9,6 +9,7 @@ import argparse
 import os
 import subprocess
 import sys
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(ROOT / "ingestion"))
 from eco2mix_pipeline import EmptyPeriodError
 from eco2mix_pipeline import make_pipeline as eco_pipeline
 from eco2mix_pipeline import run_period as eco_run
+from metrics import push_run_metrics
 from openmeteo_pipeline import make_pipeline as meteo_pipeline
 from openmeteo_pipeline import run_period as meteo_run
 
@@ -64,15 +66,37 @@ def dbt_build() -> None:
     subprocess.run(["dbt", "build", "--profiles-dir", "."], cwd=ROOT / "dbt", check=True)
 
 
+def publish_metrics(success: bool, durations: dict, rows: dict) -> None:
+    try:
+        push_run_metrics(success, durations, rows)
+    except Exception as exc:  # noqa: BLE001  (la télémétrie ne doit jamais casser le pipeline)
+        print(f"Métriques non publiées : {exc}")
+
+
 @flow(name="daily-energy-pipeline", log_prints=True, on_failure=[alert_on_failure])
 def daily_pipeline(start: str | None = None, end: str | None = None) -> None:
     end = end or (date.today() - timedelta(days=1)).isoformat()
     start = start or (date.fromisoformat(end) - timedelta(days=WINDOW_DAYS)).isoformat()
     print(f"Fenêtre traitée : {start} -> {end}")
-    n_eco = ingest_eco2mix(start, end)
-    n_meteo = ingest_weather(start, end)
-    print(f"Lignes lues : eCO2mix={n_eco}, météo={n_meteo}")
-    dbt_build()
+    durations: dict = {}
+    rows: dict = {}
+    try:
+        t = time.perf_counter()
+        rows["eco2mix"] = ingest_eco2mix(start, end)
+        durations["ingest_eco2mix"] = time.perf_counter() - t
+
+        t = time.perf_counter()
+        rows["openmeteo"] = ingest_weather(start, end)
+        durations["ingest_weather"] = time.perf_counter() - t
+
+        t = time.perf_counter()
+        dbt_build()
+        durations["dbt_build"] = time.perf_counter() - t
+    except Exception:
+        publish_metrics(False, durations, rows)
+        raise
+    publish_metrics(True, durations, rows)
+    print(f"Lignes lues : {rows} ; durées (s) : { {k: round(v) for k, v in durations.items()} }")
 
 
 if __name__ == "__main__":

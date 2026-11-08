@@ -7,3 +7,4 @@ dbt-duckdb
 ruff
 pytest
 prefect==3.9.2
+prometheus-client
