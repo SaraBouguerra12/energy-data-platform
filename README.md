@@ -42,6 +42,7 @@ Charger l'historique (une seule fois, environ 15 minutes) :
 python ingestion/eco2mix_pipeline.py --backfill-from 2012-12 --backfill-to 2026-10
 python ingestion/openmeteo_pipeline.py --backfill-from 2013-01 --backfill-to 2026-08
 cd dbt && dbt build --profiles-dir . && cd ..
+mkdir -p data
 ```
 
 Lancer le pipeline quotidien : `python orchestration/daily_flow.py` (ou `--serve` pour la planification à 06:00).
