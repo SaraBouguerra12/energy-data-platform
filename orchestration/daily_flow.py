@@ -22,11 +22,9 @@ sys.path.insert(0, str(ROOT / "ingestion"))
 from eco2mix_pipeline import EmptyPeriodError
 from eco2mix_pipeline import make_pipeline as eco_pipeline
 from eco2mix_pipeline import run_period as eco_run
+from metrics import push_run_metrics
 from openmeteo_pipeline import make_pipeline as meteo_pipeline
 from openmeteo_pipeline import run_period as meteo_run
-
-
-from metrics import push_run_metrics
 
 WINDOW_DAYS = 60
 
