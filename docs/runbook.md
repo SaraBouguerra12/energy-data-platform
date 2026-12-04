@@ -21,6 +21,7 @@
 | Lignes en quarantaine qui augmentent | Valeurs invalides à la source | `select * from main.stg_eco2mix_quarantine` | Analyser la raison de rejet, mettre à jour le contrat si c'est un nouveau cas |
 | Pas de métriques dans Grafana | Pushgateway arrêté ou flow lancé hors de cette machine | `docker compose ps`, http://localhost:9091 | `docker compose up -d`, relancer un run |
 | `docker compose up` échoue | Image non téléchargeable ou port occupé | Message d'erreur Docker | Libérer le port ou fixer la version de l'image |
+| Test `assert_*_key_unique` en échec (doublon dans raw) | Chargement sans merge ou injection | `python tests/check_duplicates.py` | Relancer l'ingestion de la période concernée : le merge supprime les doublons de même clé |
 
 ## Test dbt en échec
 
