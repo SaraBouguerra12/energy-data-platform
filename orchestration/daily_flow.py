@@ -63,8 +63,11 @@ def ingest_weather(start: str, end: str) -> int:
 
 @task(retries=1, retry_delay_seconds=30)
 def dbt_build() -> None:
-    subprocess.run(["dbt", "build", "--profiles-dir", "."], cwd=ROOT / "dbt", check=True)
-
+    subprocess.run(
+        [sys.executable, "-m", "dbt.cli.main", "build", "--profiles-dir", "."],
+        cwd=ROOT / "dbt",
+        check=True,
+    )
 
 def publish_metrics(success: bool, durations: dict, rows: dict) -> None:
     try:
